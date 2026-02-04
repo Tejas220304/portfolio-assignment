@@ -1,6 +1,7 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
+const path = require("path");
 require("dotenv").config();
 
 const app = express();
@@ -8,25 +9,15 @@ app.use(cors());
 app.use(express.json());
 
 // =====================
-// DB CONNECT (serverless safe)
+// MongoDB Connect (Safe)
 // =====================
-let cached = global.mongoose;
-
-if (!cached) {
-  cached = global.mongoose = { conn: null, promise: null };
-}
+let isConnected = false;
 
 async function connectDB() {
-  if (cached.conn) return cached.conn;
-
-  if (!cached.promise) {
-    cached.promise = mongoose
-      .connect(process.env.MONGO_URI)
-      .then((mongoose) => mongoose);
-  }
-
-  cached.conn = await cached.promise;
-  return cached.conn;
+  if (isConnected) return;
+  await mongoose.connect(process.env.MONGO_URI);
+  isConnected = true;
+  console.log("MongoDB Connected ✅");
 }
 
 // =====================
@@ -40,7 +31,7 @@ const EducationSchema = new mongoose.Schema({
   year: String,
   cgpa: String,
 });
-const Education = mongoose.models.Education || mongoose.model("Education", EducationSchema);
+const Education = mongoose.model("Education", EducationSchema);
 
 // Project Model
 const ProjectSchema = new mongoose.Schema({
@@ -50,26 +41,26 @@ const ProjectSchema = new mongoose.Schema({
   tech: [String],
   description: String,
 });
-const Project = mongoose.models.Project || mongoose.model("Project", ProjectSchema);
+const Project = mongoose.model("Project", ProjectSchema);
 
 // Skills Model
 const SkillSchema = new mongoose.Schema({
   category: String,
   items: [String],
 });
-const Skill = mongoose.models.Skill || mongoose.model("Skill", SkillSchema);
+const Skill = mongoose.model("Skill", SkillSchema);
 
-// =====================
-// ROUTES
-// =====================
-
-app.get("/", async (req, res) => {
-  res.send("Portfolio API Running ✅");
+// ✅ auto-connect before routes
+app.use(async (req, res, next) => {
+  await connectDB();
+  next();
 });
 
+// =====================
+// API ROUTES
+// =====================
 app.get("/education", async (req, res) => {
   try {
-    await connectDB();
     const data = await Education.find();
     res.json(data);
   } catch (err) {
@@ -79,7 +70,6 @@ app.get("/education", async (req, res) => {
 
 app.get("/projects", async (req, res) => {
   try {
-    await connectDB();
     const data = await Project.find();
     res.json(data);
   } catch (err) {
@@ -89,7 +79,6 @@ app.get("/projects", async (req, res) => {
 
 app.get("/skills", async (req, res) => {
   try {
-    await connectDB();
     const data = await Skill.find();
     res.json(data);
   } catch (err) {
@@ -97,5 +86,17 @@ app.get("/skills", async (req, res) => {
   }
 });
 
-// ✅ Export for Vercel
-module.exports = app;
+// =====================
+// SERVE FRONTEND
+// =====================
+app.use(express.static(path.join(__dirname, "public")));
+
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "index.html"));
+});
+
+// =====================
+// START SERVER (Render Port)
+// =====================
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(`Server running on port ${PORT} 🚀`));
