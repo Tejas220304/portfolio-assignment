@@ -2,7 +2,11 @@ const eduTable = document.getElementById("eduTable");
 const projectsContainer = document.getElementById("projectsContainer");
 const skillsContainer = document.getElementById("skillsContainer");
 
-// Since frontend + backend are on SAME Render link:
+const loadEduBtn = document.getElementById("loadEduBtn");
+const loadProjectsBtn = document.getElementById("loadProjectsBtn");
+const loadSkillsBtn = document.getElementById("loadSkillsBtn");
+
+// ✅ Render fullstack: same domain
 const API_BASE = "";
 
 // =======================
@@ -58,10 +62,12 @@ async function loadProjects() {
       projectsContainer.innerHTML += `
         <div class="card">
           <h3>${project.title || "-"}</h3>
+
           <p class="muted">
             ${project.date || ""}
             ${project.mentor ? "• " + project.mentor : ""}
           </p>
+
           <p>${project.description || ""}</p>
 
           <div class="tags">
@@ -107,9 +113,17 @@ async function loadSkills() {
   }
 }
 
-// ✅ AUTO LOAD EVERYTHING
-window.onload = async () => {
-  await loadEducation();
-  await loadProjects();
-  await loadSkills();
+// =======================
+// BUTTON EVENTS
+// =======================
+loadEduBtn.addEventListener("click", loadEducation);
+loadProjectsBtn.addEventListener("click", loadProjects);
+loadSkillsBtn.addEventListener("click", loadSkills);
+
+// ✅ Optional: Auto-load also
+window.onload = () => {
+  // You can comment this if you want only buttons
+  loadEducation();
+  loadProjects();
+  loadSkills();
 };

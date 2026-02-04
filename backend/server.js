@@ -20,20 +20,23 @@ async function connectDB() {
   console.log("MongoDB Connected ✅");
 }
 
+// auto-connect before every request
+app.use(async (req, res, next) => {
+  await connectDB();
+  next();
+});
+
 // =====================
 // MODELS
 // =====================
-
-// Education Model
 const EducationSchema = new mongoose.Schema({
   degree: String,
   college: String,
   year: String,
   cgpa: String,
 });
-const Education = mongoose.model("Education", EducationSchema);
+const Education = mongoose.models.Education || mongoose.model("Education", EducationSchema);
 
-// Project Model
 const ProjectSchema = new mongoose.Schema({
   title: String,
   mentor: String,
@@ -41,20 +44,13 @@ const ProjectSchema = new mongoose.Schema({
   tech: [String],
   description: String,
 });
-const Project = mongoose.model("Project", ProjectSchema);
+const Project = mongoose.models.Project || mongoose.model("Project", ProjectSchema);
 
-// Skills Model
 const SkillSchema = new mongoose.Schema({
   category: String,
   items: [String],
 });
-const Skill = mongoose.model("Skill", SkillSchema);
-
-// ✅ auto-connect before routes
-app.use(async (req, res, next) => {
-  await connectDB();
-  next();
-});
+const Skill = mongoose.models.Skill || mongoose.model("Skill", SkillSchema);
 
 // =====================
 // API ROUTES
@@ -96,7 +92,7 @@ app.get("/", (req, res) => {
 });
 
 // =====================
-// START SERVER (Render Port)
+// START SERVER
 // =====================
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT} 🚀`));
